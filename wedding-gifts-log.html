@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>축의금 변경 로그</title>
+  <style>
+    :root {
+      --bg: #f6f2ec;
+      --panel: #ffffff;
+      --ink: #2d2a26;
+      --muted: #7a6f66;
+      --accent: #c06b4b;
+      --accent-2: #3c7a6b;
+      --ring: rgba(192, 107, 75, 0.15);
+      --danger: #b54a4a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(900px 600px at 10% 0%, #fff8ef 0%, transparent 60%),
+        radial-gradient(900px 600px at 90% 0%, #eef6f1 0%, transparent 60%),
+        var(--bg);
+    }
+
+    header {
+      padding: 40px 20px 24px;
+      text-align: center;
+      display: grid;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 36px);
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 20px 48px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .summary {
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 14px 30px var(--ring);
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .summary strong {
+      color: var(--ink);
+      font-size: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 14px 30px rgba(60, 52, 43, 0.08);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .filters {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    input,
+    select {
+      font: inherit;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #eadfd6;
+      background: #fffdfb;
+    }
+
+    select {
+      appearance: none;
+      background-color: #fffdfb;
+      background-image:
+        linear-gradient(45deg, transparent 50%, #a88f7c 50%),
+        linear-gradient(135deg, #a88f7c 50%, transparent 50%),
+        linear-gradient(to right, #efe0d5, #efe0d5);
+      background-position:
+        calc(100% - 18px) 55%,
+        calc(100% - 13px) 55%,
+        calc(100% - 36px) 50%;
+      background-size: 6px 6px, 6px 6px, 1px 60%;
+      background-repeat: no-repeat;
+      padding-right: 36px;
+    }
+
+    select:hover {
+      border-color: #d8c7b8;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid var(--ring);
+      border-color: var(--accent);
+    }
+
+    .btn {
+      border: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed #d6c7bb;
+    }
+
+    .btn.danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(181, 74, 74, 0.3);
+    }
+
+    .log-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .log-list.scroll {
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .log-entry {
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #fff6ee;
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .log-entry strong {
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 0;
+    }
+
+    @media (max-width: 640px) {
+      header {
+        padding: 32px 16px 20px;
+      }
+
+      main {
+        padding: 0 16px 40px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>축의금 변경 로그</h1>
+    <div class="actions">
+      <a class="btn ghost" href="wedding-gifts.html">정산 페이지로 이동</a>
+      <button class="btn danger" id="clear-logs">로그 전체 삭제</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary">
+      <div>총 로그: <strong id="log-count">0</strong></div>
+      <div>최근 로그: <strong id="latest-log">-</strong></div>
+    </section>
+
+    <section class="card">
+      <h2>로그 목록</h2>
+      <div class="filters">
+        <label>유형 필터
+          <select id="filter-action">
+            <option value="">전체</option>
+            <option value="추가">추가</option>
+            <option value="수정">수정</option>
+            <option value="삭제">삭제</option>
+            <option value="전체 삭제">전체 삭제</option>
+            <option value="행사 정보 수정">행사 정보 수정</option>
+          </select>
+        </label>
+        <label>검색
+          <input type="text" id="filter-text" placeholder="이름, 관계, 금액 등" />
+        </label>
+      </div>
+      <div id="log-list" class="log-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const LOG_KEY = 'wedding-gifts-log-v1';
+    // const dateFormatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'medium' });
+    function formatDateOverride(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      if (Number.isNaN(d.getTime())) return '-';
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    const logCountEl = document.getElementById('log-count');
+    const latestLogEl = document.getElementById('latest-log');
+    const logListEl = document.getElementById('log-list');
+    const filterActionEl = document.getElementById('filter-action');
+    const filterTextEl = document.getElementById('filter-text');
+    const clearLogsButton = document.getElementById('clear-logs');
+
+    function formatDate(value) {
+      if (!value) return '-';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '-';
+      return formatDateOverride(value);
+    }
+
+    function loadLogs() {
+      try {
+        const stored = localStorage.getItem(LOG_KEY);
+        if (!stored) return [];
+        const parsed = JSON.parse(stored);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveLogs(logs) {
+      try {
+        localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+      } catch (error) {
+        // ignore
+      }
+    }
+
+    function describeLog(entry) {
+      if (!entry) return '-';
+      const detail = entry.detail ? ` · ${entry.detail}` : '';
+      return `${formatDate(entry.ts)} · ${entry.action}${detail}`;
+    }
+
+    let logEntries = loadLogs();
+
+    function renderLogs() {
+      const actionFilter = filterActionEl.value.trim();
+      const textFilter = filterTextEl.value.trim().toLowerCase();
+
+      const filtered = logEntries.filter((entry) => {
+        if (actionFilter && entry.action !== actionFilter) return false;
+        if (!textFilter) return true;
+        const target = `${entry.action} ${entry.detail || ''}`.toLowerCase();
+        return target.includes(textFilter);
+      });
+
+      logCountEl.textContent = String(logEntries.length);
+      latestLogEl.textContent = logEntries.length ? describeLog(logEntries[logEntries.length - 1]) : '-';
+
+      logListEl.innerHTML = '';
+      logListEl.classList.toggle('scroll', filtered.length >= 3);
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = '표시할 로그가 없습니다.';
+        logListEl.appendChild(empty);
+        return;
+      }
+
+      filtered.slice().reverse().forEach((entry) => {
+        const item = document.createElement('div');
+        item.className = 'log-entry';
+        item.innerHTML = `
+          <strong>${entry.action}</strong>
+          <div>${entry.detail || '-'}</div>
+          <div>${formatDate(entry.ts)}</div>
+        `;
+        logListEl.appendChild(item);
+      });
+    }
+
+    filterActionEl.addEventListener('change', renderLogs);
+    filterTextEl.addEventListener('input', renderLogs);
+
+    clearLogsButton.addEventListener('click', () => {
+      if (!confirm('모든 로그를 삭제할까요?')) return;
+      logEntries = [];
+      saveLogs(logEntries);
+      renderLogs();
+    });
+
+    renderLogs();
+  </script>
+</body>
+
+</html>

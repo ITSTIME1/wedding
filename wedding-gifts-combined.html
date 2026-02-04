@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>축의금 합산 통계</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8f5f0;
+            --panel: #ffffff;
+            --ink: #1a1816;
+            --ink-secondary: #3d3a36;
+            --muted: #6b635a;
+            --accent: #c06b4b;
+            --accent-hover: #a85a3d;
+            --accent-2: #3c7a6b;
+            --border: #e8e0d8;
+            --border-light: #f0e8e0;
+            --success: #4a9a7a;
+            --danger: #b54a4a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(180deg, #e8e4de 0%, var(--bg) 100%);
+            min-height: 100vh;
+            color: var(--ink);
+            line-height: 1.6;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px 30px;
+            background: linear-gradient(135deg, #7a8b9a 0%, #5a6b7a 100%);
+            color: white;
+        }
+
+        header h1 {
+            font-size: clamp(24px, 4vw, 32px);
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 24px 16px 60px;
+        }
+
+        .card {
+            background: var(--panel);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(60, 52, 43, 0.04), 0 8px 32px rgba(60, 52, 43, 0.06);
+            border: 1px solid var(--border-light);
+        }
+
+        .card h2 {
+            margin: 0 0 18px;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card h2::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, var(--accent-2) 0%, #4a9a86 100%);
+            border-radius: 2px;
+        }
+
+        /* 업로드 섹션 */
+        .upload-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .upload-box {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 30px 20px;
+            text-align: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .upload-box:hover {
+            border-color: var(--accent);
+            background: rgba(192, 107, 75, 0.03);
+        }
+
+        .upload-box.has-file {
+            border-color: var(--success);
+            background: rgba(74, 154, 122, 0.05);
+        }
+
+        .upload-box h3 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--ink);
+        }
+
+        .upload-box p {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .upload-box .file-info {
+            font-size: 13px;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .upload-box input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            text-decoration: none;
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, var(--accent-2) 0%, #4a9a86 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(60, 122, 107, 0.3);
+        }
+
+        .btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(60, 122, 107, 0.4);
+        }
+
+        .btn.secondary {
+            background: var(--panel);
+            color: var(--ink-secondary);
+            border: 1.5px solid var(--border);
+        }
+
+        .btn.secondary:hover {
+            background: #f5f3f0;
+            border-color: var(--accent);
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* 통계 결과 */
+        .results-section {
+            display: none;
+        }
+
+        .results-section.visible {
+            display: block;
+        }
+
+        .total-display {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #f0ebe5 0%, #e8e4de 100%);
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+
+        .total-display .label {
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .total-display .amount {
+            font-size: clamp(36px, 6vw, 52px);
+            font-weight: 800;
+            color: var(--ink);
+            letter-spacing: -0.03em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            padding: 16px;
+            background: #fafaf8;
+            border-radius: 14px;
+            border: 1px solid var(--border-light);
+            text-align: center;
+        }
+
+        .stat-card .label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .stat-card .value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        /* 출처별 비교 */
+        .source-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .source-card {
+            padding: 20px;
+            border-radius: 14px;
+            border: 1px solid var(--border-light);
+        }
+
+        .source-card.groom {
+            background: linear-gradient(135deg, #e8f0f5 0%, #d8e8f0 100%);
+        }
+
+        .source-card.bride {
+            background: linear-gradient(135deg, #f5e8e8 0%, #f0d8d8 100%);
+        }
+
+        .source-card h4 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--ink);
+        }
+
+        .source-card .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .source-card .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .source-card .stat-row .label {
+            color: var(--muted);
+        }
+
+        .source-card .stat-row .value {
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        /* 관계별/수단별 표 */
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .breakdown-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .breakdown-table th,
+        .breakdown-table td {
+            padding: 12px;
+            text-align: left;
+            font-size: 14px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .breakdown-table th {
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            background: #fafaf8;
+        }
+
+        .breakdown-table th:first-child {
+            border-radius: 10px 0 0 0;
+        }
+
+        .breakdown-table th:last-child {
+            border-radius: 0 10px 0 0;
+        }
+
+        .breakdown-table tbody tr:hover {
+            background: #fdfcfb;
+        }
+
+        /* 차트 */
+        .chart-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+        .chart-container canvas {
+            width: 100%;
+            height: auto;
+        }
+
+        /* 상세 데이터 */
+        .data-table-wrap {
+            overflow-x: auto;
+            margin-top: 16px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 600px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px 10px;
+            text-align: left;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .data-table th {
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            background: #fafaf8;
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table tbody tr:hover {
+            background: #fdfcfb;
+        }
+
+        .source-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .source-badge.groom {
+            background: #e0eaf2;
+            color: #4a6b8a;
+        }
+
+        .source-badge.bride {
+            background: #f2e0e0;
+            color: #8a4a4a;
+        }
+
+        .note {
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: #fafaf8;
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .upload-section {
+                grid-template-columns: 1fr;
+            }
+
+            .source-comparison {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>축의금 합산 통계</h1>
+        <p>신랑측 · 신부측 데이터를 업로드하여 합산 통계를 확인하세요</p>
+    </header>
+
+    <main>
+        <!-- 업로드 섹션 -->
+        <section class="card">
+            <h2>CSV 파일 업로드</h2>
+            <div class="upload-section">
+                <label class="upload-box" id="groom-upload">
+                    <h3>신랑측 CSV</h3>
+                    <p>신랑측에서 내보낸 CSV 파일을 선택하세요</p>
+                    <span class="file-info" id="groom-file-info"></span>
+                    <input type="file" id="groom-file" accept=".csv" />
+                </label>
+                <label class="upload-box" id="bride-upload">
+                    <h3>신부측 CSV</h3>
+                    <p>신부측에서 내보낸 CSV 파일을 선택하세요</p>
+                    <span class="file-info" id="bride-file-info"></span>
+                    <input type="file" id="bride-file" accept=".csv" />
+                </label>
+            </div>
+            <div class="action-bar">
+                <button class="btn primary" id="calculate-btn" disabled>합산 통계 계산</button>
+                <button class="btn secondary" id="reset-btn">초기화</button>
+                <a class="btn secondary" href="wedding-gifts.html">← 정산 페이지로 돌아가기</a>
+            </div>
+        </section>
+
+        <!-- 결과 섹션 -->
+        <div class="results-section" id="results">
+            <!-- 합계 -->
+            <section class="card">
+                <div class="total-display">
+                    <div class="label">총 축의금 합계</div>
+                    <div class="amount" id="total-amount">₩0</div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="label">총 인원</div>
+                        <div class="value" id="total-people">0명</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">총 식사인원</div>
+                        <div class="value" id="total-meals">0명</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">1인 평균</div>
+                        <div class="value" id="avg-amount">₩0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">중앙값</div>
+                        <div class="value" id="median-amount">₩0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">최고 금액</div>
+                        <div class="value" id="max-amount">₩0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">최저 금액</div>
+                        <div class="value" id="min-amount">₩0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 출처별 비교 -->
+            <section class="card">
+                <h2>출처별 비교</h2>
+                <div class="source-comparison">
+                    <div class="source-card groom">
+                        <h4>신랑측</h4>
+                        <div class="stat-row"><span class="label">인원</span><span class="value"
+                                id="groom-people">0명</span></div>
+                        <div class="stat-row"><span class="label">식사인원</span><span class="value"
+                                id="groom-meals">0명</span></div>
+                        <div class="stat-row"><span class="label">합계</span><span class="value"
+                                id="groom-total">₩0</span></div>
+                        <div class="stat-row"><span class="label">평균</span><span class="value" id="groom-avg">₩0</span>
+                        </div>
+                        <div class="stat-row"><span class="label">중앙값</span><span class="value"
+                                id="groom-median">₩0</span></div>
+                        <div class="stat-row"><span class="label">비율</span><span class="value"
+                                id="groom-ratio">0%</span></div>
+                    </div>
+                    <div class="source-card bride">
+                        <h4>신부측</h4>
+                        <div class="stat-row"><span class="label">인원</span><span class="value"
+                                id="bride-people">0명</span></div>
+                        <div class="stat-row"><span class="label">식사인원</span><span class="value"
+                                id="bride-meals">0명</span></div>
+                        <div class="stat-row"><span class="label">합계</span><span class="value"
+                                id="bride-total">₩0</span></div>
+                        <div class="stat-row"><span class="label">평균</span><span class="value" id="bride-avg">₩0</span>
+                        </div>
+                        <div class="stat-row"><span class="label">중앙값</span><span class="value"
+                                id="bride-median">₩0</span></div>
+                        <div class="stat-row"><span class="label">비율</span><span class="value"
+                                id="bride-ratio">0%</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 관계별/수단별 -->
+            <section class="card">
+                <h2>관계별 · 수단별 통계</h2>
+                <div class="breakdown-grid">
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px; color: var(--ink);">관계별 합계</h4>
+                        <table class="breakdown-table" id="relation-table">
+                            <thead>
+                                <tr>
+                                    <th>관계</th>
+                                    <th>인원</th>
+                                    <th>합계</th>
+                                    <th>비율</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px; color: var(--ink);">수단별 합계</h4>
+                        <table class="breakdown-table" id="method-table">
+                            <thead>
+                                <tr>
+                                    <th>수단</th>
+                                    <th>인원</th>
+                                    <th>합계</th>
+                                    <th>비율</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 시간대별 차트 -->
+            <section class="card">
+                <h2>시간대별 분포</h2>
+                <div class="chart-container">
+                    <canvas id="hourly-chart" width="600" height="280"></canvas>
+                </div>
+                <p class="note" id="peak-info">데이터를 업로드하면 시간대별 분포가 표시됩니다.</p>
+            </section>
+
+            <!-- 전체 데이터 목록 -->
+            <section class="card">
+                <h2>전체 데이터 목록</h2>
+                <div class="data-table-wrap">
+                    <table class="data-table" id="all-data-table">
+                        <thead>
+                            <tr>
+                                <th>출처</th>
+                                <th>이름</th>
+                                <th>관계</th>
+                                <th>금액</th>
+                                <th>식사인원</th>
+                                <th>수단</th>
+                                <th>시각</th>
+                                <th>비고</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 내보내기 -->
+            <section class="card">
+                <h2>합산 데이터 내보내기</h2>
+                <p class="note" style="margin-top: 0;">합산된 전체 데이터를 하나의 CSV 파일로 저장할 수 있습니다.</p>
+                <div class="action-bar" style="justify-content: flex-start;">
+                    <button class="btn primary" id="export-combined-btn">합산 CSV 내보내기</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const formatter = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' });
+
+        function formatDateOverride(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            if (Number.isNaN(d.getTime())) return '-';
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        }
+
+        let groomData = [];
+        let brideData = [];
+
+        const groomFile = document.getElementById('groom-file');
+        const brideFile = document.getElementById('bride-file');
+        const groomUpload = document.getElementById('groom-upload');
+        const brideUpload = document.getElementById('bride-upload');
+        const groomFileInfo = document.getElementById('groom-file-info');
+        const brideFileInfo = document.getElementById('bride-file-info');
+        const calculateBtn = document.getElementById('calculate-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const resultsSection = document.getElementById('results');
+
+        // CSV 파싱
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function parseCSV(text) {
+            const lines = text.split(/\r?\n/).filter(line => line.trim());
+            if (lines.length < 2) return [];
+
+            const rows = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = parseCSVLine(lines[i]);
+                if (values.length >= 5) {
+                    rows.push({
+                        name: values[0] || '',
+                        relation: values[1] || '기타',
+                        amount: parseInt((values[2] || '0').replace(/,/g, '')) || 0,
+                        mealCount: parseInt(values[3] || '1'),
+                        method: values[4] || '현금',
+                        timestamp: values[5] || '',
+                        memo: values[6] || ''
+                    });
+                }
+            }
+            return rows;
+        }
+
+        function readFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.onerror = () => reject(new Error('파일 읽기 실패'));
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        // 파일 선택 이벤트
+        groomFile.addEventListener('change', async (e) => {
+            if (e.target.files[0]) {
+                try {
+                    const text = await readFile(e.target.files[0]);
+                    groomData = parseCSV(text);
+                    groomUpload.classList.add('has-file');
+                    groomFileInfo.textContent = `✓ ${groomData.length}건 로드됨`;
+                    updateCalculateBtn();
+                } catch (err) {
+                    groomFileInfo.textContent = '파일 읽기 오류';
+                }
+            }
+        });
+
+        brideFile.addEventListener('change', async (e) => {
+            if (e.target.files[0]) {
+                try {
+                    const text = await readFile(e.target.files[0]);
+                    brideData = parseCSV(text);
+                    brideUpload.classList.add('has-file');
+                    brideFileInfo.textContent = `✓ ${brideData.length}건 로드됨`;
+                    updateCalculateBtn();
+                } catch (err) {
+                    brideFileInfo.textContent = '파일 읽기 오류';
+                }
+            }
+        });
+
+        function updateCalculateBtn() {
+            calculateBtn.disabled = groomData.length === 0 && brideData.length === 0;
+        }
+
+        // 초기화
+        resetBtn.addEventListener('click', () => {
+            groomData = [];
+            brideData = [];
+            groomFile.value = '';
+            brideFile.value = '';
+            groomUpload.classList.remove('has-file');
+            brideUpload.classList.remove('has-file');
+            groomFileInfo.textContent = '';
+            brideFileInfo.textContent = '';
+            calculateBtn.disabled = true;
+            resultsSection.classList.remove('visible');
+        });
+
+        // 통계 계산
+        calculateBtn.addEventListener('click', () => {
+            calculateStats();
+            resultsSection.classList.add('visible');
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        function calculateStats() {
+            const allData = [
+                ...groomData.map(d => ({ ...d, source: 'groom' })),
+                ...brideData.map(d => ({ ...d, source: 'bride' }))
+            ];
+
+            const total = allData.reduce((sum, d) => sum + d.amount, 0);
+            const totalMeals = allData.reduce((sum, d) => sum + (d.mealCount || 0), 0);
+            const groomTotal = groomData.reduce((sum, d) => sum + d.amount, 0);
+            const groomMeals = groomData.reduce((sum, d) => sum + (d.mealCount || 0), 0);
+            const brideTotal = brideData.reduce((sum, d) => sum + d.amount, 0);
+            const brideMeals = brideData.reduce((sum, d) => sum + (d.mealCount || 0), 0);
+            const avg = allData.length > 0 ? Math.round(total / allData.length) : 0;
+            const median = calculateMedian(allData.map(d => d.amount));
+            const groomMedian = calculateMedian(groomData.map(d => d.amount));
+            const brideMedian = calculateMedian(brideData.map(d => d.amount));
+
+            const max = allData.length > 0 ? Math.max(...allData.map(d => d.amount)) : 0;
+            const min = allData.length > 0 ? Math.min(...allData.map(d => d.amount)) : 0;
+
+            // 기본 통계
+            document.getElementById('total-amount').textContent = formatter.format(total);
+            document.getElementById('total-people').textContent = `${allData.length}명`;
+            document.getElementById('total-meals').textContent = `${totalMeals}명`;
+            document.getElementById('avg-amount').textContent = formatter.format(avg);
+            document.getElementById('median-amount').textContent = formatter.format(median);
+            document.getElementById('max-amount').textContent = formatter.format(max);
+            document.getElementById('min-amount').textContent = formatter.format(min);
+
+            // 출처별 통계
+            document.getElementById('groom-people').textContent = `${groomData.length}명`;
+            document.getElementById('groom-meals').textContent = `${groomMeals}명`;
+            document.getElementById('groom-total').textContent = formatter.format(groomTotal);
+            document.getElementById('groom-avg').textContent = formatter.format(groomData.length > 0 ? Math.round(groomTotal / groomData.length) : 0);
+            document.getElementById('groom-median').textContent = formatter.format(groomMedian);
+            document.getElementById('groom-ratio').textContent = total > 0 ? `${((groomTotal / total) * 100).toFixed(1)}%` : '0%';
+
+            document.getElementById('bride-people').textContent = `${brideData.length}명`;
+            document.getElementById('bride-meals').textContent = `${brideMeals}명`;
+            document.getElementById('bride-total').textContent = formatter.format(brideTotal);
+            document.getElementById('bride-avg').textContent = formatter.format(brideData.length > 0 ? Math.round(brideTotal / brideData.length) : 0);
+            document.getElementById('bride-median').textContent = formatter.format(brideMedian);
+            document.getElementById('bride-ratio').textContent = total > 0 ? `${((brideTotal / total) * 100).toFixed(1)}%` : '0%';
+
+            // 관계별 통계
+            const relationMap = new Map();
+            allData.forEach(d => {
+                const key = d.relation || '기타';
+                if (!relationMap.has(key)) relationMap.set(key, { count: 0, sum: 0 });
+                relationMap.get(key).count++;
+                relationMap.get(key).sum += d.amount;
+            });
+            renderBreakdownTable('relation-table', relationMap, total);
+
+            // 수단별 통계
+            const methodMap = new Map();
+            allData.forEach(d => {
+                const key = d.method || '기타';
+                if (!methodMap.has(key)) methodMap.set(key, { count: 0, sum: 0 });
+                methodMap.get(key).count++;
+                methodMap.get(key).sum += d.amount;
+            });
+            renderBreakdownTable('method-table', methodMap, total);
+
+            // 시간대별 차트
+            drawHourlyChart(groomData, brideData);
+
+            // 전체 데이터 목록
+            renderAllData(allData);
+        }
+
+        function renderBreakdownTable(tableId, dataMap, total) {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            tbody.innerHTML = '';
+
+            const sorted = [...dataMap.entries()].sort((a, b) => b[1].sum - a[1].sum);
+            sorted.forEach(([key, data]) => {
+                const ratio = total > 0 ? ((data.sum / total) * 100).toFixed(1) : 0;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+          <td>${key}</td>
+          <td>${data.count}명</td>
+          <td>${formatter.format(data.sum)}</td>
+          <td>${ratio}%</td>
+        `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function calculateMedian(values) {
+            if (values.length === 0) return 0;
+            const sorted = [...values].sort((a, b) => a - b);
+            const mid = Math.floor(sorted.length / 2);
+            return sorted.length % 2 !== 0 ?
+                sorted[mid] :
+                (sorted[mid - 1] + sorted[mid]) / 2;
+        }
+
+        function drawHourlyChart(groomData, brideData) {
+            const canvas = document.getElementById('hourly-chart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+
+            function getHourlyCount(data) {
+                const hourly = new Array(24).fill(0);
+                data.forEach(d => {
+                    if (d.timestamp) {
+                        const date = new Date(d.timestamp);
+                        if (!isNaN(date.getTime())) {
+                            hourly[date.getHours()]++;
+                        }
+                    }
+                });
+                return hourly;
+            }
+
+            const groomCounts = getHourlyCount(groomData);
+            const brideCounts = getHourlyCount(brideData);
+            const maxCount = Math.max(...groomCounts, ...brideCounts, 1);
+            const hasData = Math.max(...groomCounts, ...brideCounts) > 0;
+
+            ctx.clearRect(0, 0, width, height);
+
+            if (!hasData) {
+                ctx.fillStyle = '#a0968c';
+                ctx.font = '14px Pretendard, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('시간 데이터가 없습니다', width / 2, height / 2);
+                document.getElementById('peak-info').textContent = '시간 데이터가 없습니다.';
+                return;
+            }
+
+            const padding = { top: 30, right: 20, bottom: 40, left: 45 };
+            const chartWidth = width - padding.left - padding.right;
+            const chartHeight = height - padding.top - padding.bottom;
+            const barWidth = chartWidth / 24;
+
+            // 그리드
+            ctx.strokeStyle = '#efe8e0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 5; i++) {
+                const y = padding.top + (chartHeight / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+                ctx.stroke();
+            }
+
+            const groomPoints = groomCounts.map((count, hour) => ({
+                x: padding.left + barWidth * hour + barWidth / 2,
+                y: padding.top + chartHeight - (count / maxCount) * chartHeight
+            }));
+
+            const bridePoints = brideCounts.map((count, hour) => ({
+                x: padding.left + barWidth * hour + barWidth / 2,
+                y: padding.top + chartHeight - (count / maxCount) * chartHeight
+            }));
+
+            function drawLine(points, color, label) {
+                if (points.length === 0) return;
+
+                // Line
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                points.forEach(p => ctx.lineTo(p.x, p.y));
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([]);
+                ctx.stroke();
+
+                // Points
+                points.forEach((p, i) => {
+                    const count = label === 'groom' ? groomCounts[i] : brideCounts[i];
+                    if (count > 0) {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                        ctx.fillStyle = '#fff';
+                        ctx.fill();
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                });
+            }
+
+            drawLine(groomPoints, '#4a6b8a', 'groom'); // Groom: Blue
+            drawLine(bridePoints, '#c06b4b', 'bride'); // Bride: Accent/Red
+
+            // Legend
+            const legendY = padding.top + 20;
+            const legendX = width - padding.right - 100;
+
+            // Groom Legend
+            ctx.beginPath();
+            ctx.arc(legendX, legendY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#4a6b8a';
+            ctx.fill();
+            ctx.fillStyle = '#4a6b8a';
+            ctx.textAlign = 'left';
+            ctx.fillText('신랑측', legendX + 10, legendY + 4);
+
+            // Bride Legend
+            ctx.beginPath();
+            ctx.arc(legendX + 60, legendY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#c06b4b';
+            ctx.fill();
+            ctx.fillStyle = '#c06b4b';
+            ctx.fillText('신부측', legendX + 70, legendY + 4);
+
+
+            ctx.fillStyle = '#7a6f66';
+            ctx.font = '11px Pretendard, sans-serif';
+            ctx.textAlign = 'center';
+            [0, 6, 12, 18, 23].forEach(hour => {
+                const x = padding.left + barWidth * hour + barWidth / 2;
+                ctx.fillText(`${hour}시`, x, height - 12);
+            });
+
+            // Y Axis
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= 5; i++) {
+                const value = Math.round((maxCount / 5) * (5 - i));
+                const y = padding.top + (chartHeight / 5) * i + 4;
+                ctx.fillText(String(value), padding.left - 8, y);
+            }
+
+            document.getElementById('peak-info').textContent = '파란색: 신랑측, 붉은색: 신부측 시간대별 분포';
+        }
+
+        function renderAllData(allData) {
+            const tbody = document.querySelector('#all-data-table tbody');
+            tbody.innerHTML = '';
+
+            const sorted = [...allData].sort((a, b) => {
+                if (a.timestamp && b.timestamp) return new Date(a.timestamp) - new Date(b.timestamp);
+                return 0;
+            });
+
+            sorted.forEach(d => {
+                const tr = document.createElement('tr');
+                const sourceLabel = d.source === 'groom' ? '신랑측' : '신부측';
+                const sourceClass = d.source === 'groom' ? 'groom' : 'bride';
+                const timeStr = d.timestamp ? formatDateOverride(d.timestamp) : '-';
+
+                tr.innerHTML = `
+          <td><span class="source-badge ${sourceClass}">${sourceLabel}</span></td>
+          <td>${d.name || '-'}</td>
+          <td>${d.relation || '-'}</td>
+          <td>${formatter.format(d.amount)}</td>
+          <td>${d.mealCount || 0}</td>
+          <td>${d.method || '-'}</td>
+          <td>${timeStr}</td>
+          <td>${d.memo || '-'}</td>
+        `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 합산 CSV 내보내기
+        document.getElementById('export-combined-btn').addEventListener('click', () => {
+            const allData = [
+                ...groomData.map(d => ({ ...d, source: '신랑측' })),
+                ...brideData.map(d => ({ ...d, source: '신부측' }))
+            ];
+
+            if (allData.length === 0) {
+                alert('내보낼 데이터가 없습니다.');
+                return;
+            }
+
+            // --- 통계 계산 (내보내기용) ---
+            const total = allData.reduce((sum, d) => sum + d.amount, 0);
+            const totalMeals = allData.reduce((sum, d) => sum + (d.mealCount || 0), 0);
+            const groomTotal = groomData.reduce((sum, d) => sum + d.amount, 0);
+            const groomMeals = groomData.reduce((sum, d) => sum + (d.mealCount || 0), 0);
+            const brideTotal = brideData.reduce((sum, d) => sum + d.amount, 0);
+            const brideMeals = brideData.reduce((sum, d) => sum + (d.mealCount || 0), 0);
+
+            const avg = allData.length > 0 ? Math.round(total / allData.length) : 0;
+            const median = calculateMedian(allData.map(d => d.amount));
+            const max = allData.length > 0 ? Math.max(...allData.map(d => d.amount)) : 0;
+            const min = allData.length > 0 ? Math.min(...allData.map(d => d.amount)) : 0;
+
+            const groomAvg = groomData.length > 0 ? Math.round(groomTotal / groomData.length) : 0;
+            const groomMedian = calculateMedian(groomData.map(d => d.amount));
+            const groomRatio = total > 0 ? ((groomTotal / total) * 100).toFixed(1) : 0;
+
+            const brideAvg = brideData.length > 0 ? Math.round(brideTotal / brideData.length) : 0;
+            const brideMedian = calculateMedian(brideData.map(d => d.amount));
+            const brideRatio = total > 0 ? ((brideTotal / total) * 100).toFixed(1) : 0;
+
+            // 관계별
+            const relationMap = new Map();
+            allData.forEach(d => {
+                const key = d.relation || '기타';
+                if (!relationMap.has(key)) relationMap.set(key, { count: 0, sum: 0 });
+                relationMap.get(key).count++;
+                relationMap.get(key).sum += d.amount;
+            });
+            const relationStats = [...relationMap.entries()].sort((a, b) => b[1].sum - a[1].sum);
+
+            // 수단별
+            const methodMap = new Map();
+            allData.forEach(d => {
+                const key = d.method || '기타';
+                if (!methodMap.has(key)) methodMap.set(key, { count: 0, sum: 0 });
+                methodMap.get(key).count++;
+                methodMap.get(key).sum += d.amount;
+            });
+            const methodStats = [...methodMap.entries()].sort((a, b) => b[1].sum - a[1].sum);
+
+
+            // --- CSV 생성 ---
+            const BOM = '\uFEFF';
+            let csvContent = BOM;
+
+            // 1. 종합 요약
+            csvContent += '[종합 요약]\n';
+            csvContent += '총 합계,총 인원,총 식사인원,1인 평균,중앙값,최고 금액,최저 금액\n';
+            csvContent += `${total},${allData.length},${totalMeals},${avg},${median},${max},${min}\n\n`;
+
+            // 2. 출처별 통계
+            csvContent += '[출처별 통계]\n';
+            csvContent += '구분,인원,식사인원,합계,평균,중앙값,비율\n';
+            csvContent += `신랑측,${groomData.length},${groomMeals},${groomTotal},${groomAvg},${groomMedian},${groomRatio}%\n`;
+            csvContent += `신부측,${brideData.length},${brideMeals},${brideTotal},${brideAvg},${brideMedian},${brideRatio}%\n\n`;
+
+            // 3. 관계별 통계
+            csvContent += '[관계별 통계]\n';
+            csvContent += '관계,인원,합계,비율\n';
+            relationStats.forEach(([key, d]) => {
+                const ratio = total > 0 ? ((d.sum / total) * 100).toFixed(1) : 0;
+                csvContent += `${key},${d.count},${d.sum},${ratio}%\n`;
+            });
+            csvContent += '\n';
+
+            // 4. 수단별 통계
+            csvContent += '[수단별 통계]\n';
+            csvContent += '수단,인원,합계,비율\n';
+            methodStats.forEach(([key, d]) => {
+                const ratio = total > 0 ? ((d.sum / total) * 100).toFixed(1) : 0;
+                csvContent += `${key},${d.count},${d.sum},${ratio}%\n`;
+            });
+            csvContent += '\n';
+
+            // 5. 전체 상세 내역
+            csvContent += '[전체 상세 내역]\n';
+            const headers = ['출처', '이름', '관계', '금액', '식사인원', '수단', '수납시각', '비고'];
+            csvContent += headers.join(',') + '\n';
+
+            csvContent += allData.map(row => [
+                `"${row.source}"`,
+                `"${(row.name || '').replace(/"/g, '""')}"`,
+                `"${(row.relation || '').replace(/"/g, '""')}"`,
+                row.amount || 0,
+                row.mealCount || 1,
+                `"${(row.method || '').replace(/"/g, '""')}"`,
+                `"${formatDateOverride(row.timestamp)}"`,
+                `"${(row.memo || '').replace(/"/g, '""')}"`
+            ].join(',')).join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const now = new Date();
+            const filename = `축의금_합산_통계_${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.csv`;
+
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+
+</html>
