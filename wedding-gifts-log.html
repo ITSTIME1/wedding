@@ -261,6 +261,7 @@
 
   <script>
     const LOG_KEY = 'wedding-gifts-log-v1';
+    const LOG_TTL_MS = 2 * 24 * 60 * 60 * 1000;
     // const dateFormatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'medium' });
     function formatDateOverride(dateStr) {
       if (!dateStr) return '-';
@@ -284,12 +285,36 @@
       return formatDateOverride(value);
     }
 
+    function wrapWithExpiry(data) {
+      return {
+        expiresAt: Date.now() + LOG_TTL_MS,
+        data
+      };
+    }
+
     function loadLogs() {
       try {
         const stored = localStorage.getItem(LOG_KEY);
         if (!stored) return [];
         const parsed = JSON.parse(stored);
-        return Array.isArray(parsed) ? parsed : [];
+
+        const isWrapped = parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+          Object.prototype.hasOwnProperty.call(parsed, 'expiresAt') &&
+          Object.prototype.hasOwnProperty.call(parsed, 'data');
+
+        if (!isWrapped) {
+          const legacyLogs = Array.isArray(parsed) ? parsed : [];
+          saveLogs(legacyLogs);
+          return legacyLogs;
+        }
+
+        const expiresAt = Number(parsed.expiresAt);
+        if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+          localStorage.removeItem(LOG_KEY);
+          return [];
+        }
+
+        return Array.isArray(parsed.data) ? parsed.data : [];
       } catch (error) {
         return [];
       }
@@ -297,7 +322,7 @@
 
     function saveLogs(logs) {
       try {
-        localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+        localStorage.setItem(LOG_KEY, JSON.stringify(wrapWithExpiry(logs)));
       } catch (error) {
         // ignore
       }

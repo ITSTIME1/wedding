@@ -1009,6 +1009,10 @@
           <span class="value" id="top-contributor">-</span>
         </div>
         <div class="stat-item">
+          <span class="label">최소 기여</span>
+          <span class="value" id="min-contributor">-</span>
+        </div>
+        <div class="stat-item">
           <span class="label">최근 수납</span>
           <span class="value" id="last-entry">-</span>
         </div>
@@ -1017,7 +1021,7 @@
           <span class="value" id="last-updated">-</span>
         </div>
       </div>
-      <p class="note">입력 내용은 브라우저에 자동 저장됩니다.</p>
+      <p class="note">입력 내용은 브라우저에 자동 저장되며, 마지막 저장 시점부터 2일 후 자동 삭제됩니다.</p>
     </section>
 
     <section class="stats-grid">
@@ -1060,7 +1064,7 @@
         <div class="log-list" id="log-preview"></div>
         <br></br>
         <a class="btn primary" href="wedding-gifts-log.html" target="_blank">로그 페이지 열기</a>
-        <p class="note">브라우저를 닫아도 이 기기에서는 입력 내용이 유지됩니다.</p>
+        <p class="note">브라우저를 닫아도 이 기기에서 유지되며, 마지막 저장 시점부터 2일 후 자동 삭제됩니다.</p>
       </div>
     </section>
 
@@ -1202,6 +1206,7 @@
   <script>
     const STORAGE_KEY = 'wedding-gifts-v1';
     const LOG_KEY = 'wedding-gifts-log-v1';
+    const STORAGE_TTL_MS = 2 * 24 * 60 * 60 * 1000;
     const formatter = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' });
     // const dateFormatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'medium' });
 
@@ -1237,6 +1242,7 @@
       avgAmount: document.getElementById('avg-amount'),
       medianAmount: document.getElementById('median-amount'),
       topContributor: document.getElementById('top-contributor'),
+      minContributor: document.getElementById('min-contributor'),
       lastEntry: document.getElementById('last-entry'),
       lastUpdated: document.getElementById('last-updated'),
       latestLog: document.getElementById('latest-log'),
@@ -1308,6 +1314,49 @@
       const cleaned = String(value).replace(/,/g, '');
       const parsed = Number(cleaned);
       return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function wrapWithExpiry(data) {
+      return {
+        expiresAt: Date.now() + STORAGE_TTL_MS,
+        data
+      };
+    }
+
+    function readWithExpiry(key) {
+      const stored = localStorage.getItem(key);
+      if (!stored) {
+        return { hasValue: false, data: null, isLegacy: false };
+      }
+
+      const parsed = JSON.parse(stored);
+      const isWrapped = parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+        Object.prototype.hasOwnProperty.call(parsed, 'expiresAt') &&
+        Object.prototype.hasOwnProperty.call(parsed, 'data');
+
+      if (!isWrapped) {
+        return { hasValue: true, data: parsed, isLegacy: true };
+      }
+
+      const expiresAt = Number(parsed.expiresAt);
+      if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+        localStorage.removeItem(key);
+        return { hasValue: false, data: null, isLegacy: false };
+      }
+
+      return { hasValue: true, data: parsed.data, isLegacy: false };
+    }
+
+    function formatContributorNames(rows, targetAmount) {
+      const names = Array.from(new Set(
+        rows
+          .filter((row) => row.amount === targetAmount)
+          .map((row) => {
+            const name = (row.name || '').trim();
+            return name || '이름 없음';
+          })
+      ));
+      return `${names.join(', ')} (${formatAmount(targetAmount)})`;
     }
 
     function createRow(data = {}) {
@@ -1458,10 +1507,16 @@
       summaryEls.avgAmount.textContent = formatAmount(avg);
       summaryEls.medianAmount.textContent = formatAmount(median);
 
-      const top = rows.reduce((acc, row) => (row.amount > acc.amount ? row : acc), { amount: -1 });
-      summaryEls.topContributor.textContent = top.amount >= 0
-        ? `${top.name || '이름 없음'} (${formatAmount(top.amount)})`
-        : '-';
+      if (rows.length) {
+        const amounts = rows.map((row) => row.amount);
+        const maxAmount = Math.max(...amounts);
+        const minAmount = Math.min(...amounts);
+        summaryEls.topContributor.textContent = formatContributorNames(rows, maxAmount);
+        summaryEls.minContributor.textContent = formatContributorNames(rows, minAmount);
+      } else {
+        summaryEls.topContributor.textContent = '-';
+        summaryEls.minContributor.textContent = '-';
+      }
 
       const latestEntry = rows
         .map((row) => ({ ...row, time: new Date(row.timestamp) }))
@@ -1512,7 +1567,7 @@
         rows: getRows()
       };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(wrapWithExpiry(payload)));
       } catch (error) {
         summaryEls.storageStatus.textContent = '저장 실패';
       }
@@ -1521,12 +1576,19 @@
     function loadData() {
       if (!storageAvailable) return defaultData;
       try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (!stored) return defaultData;
-        const parsed = JSON.parse(stored);
-        return {
+        const { hasValue, data, isLegacy } = readWithExpiry(STORAGE_KEY);
+        if (!hasValue) return defaultData;
+        const parsed = data;
+        const normalized = {
           meta: { ...defaultData.meta, ...parsed.meta },
           rows: Array.isArray(parsed.rows) ? parsed.rows : defaultData.rows
+        };
+        if (isLegacy) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(wrapWithExpiry(normalized)));
+        }
+        return {
+          meta: normalized.meta,
+          rows: normalized.rows
         };
       } catch (error) {
         return defaultData;
@@ -1536,10 +1598,13 @@
     function loadLogs() {
       if (!storageAvailable) return [];
       try {
-        const stored = localStorage.getItem(LOG_KEY);
-        if (!stored) return [];
-        const parsed = JSON.parse(stored);
-        return Array.isArray(parsed) ? parsed : [];
+        const { hasValue, data, isLegacy } = readWithExpiry(LOG_KEY);
+        if (!hasValue) return [];
+        const parsed = Array.isArray(data) ? data : [];
+        if (isLegacy) {
+          localStorage.setItem(LOG_KEY, JSON.stringify(wrapWithExpiry(parsed)));
+        }
+        return parsed;
       } catch (error) {
         return [];
       }
@@ -1548,7 +1613,7 @@
     function saveLogs() {
       if (!storageAvailable) return;
       try {
-        localStorage.setItem(LOG_KEY, JSON.stringify(logEntries));
+        localStorage.setItem(LOG_KEY, JSON.stringify(wrapWithExpiry(logEntries)));
       } catch (error) {
         summaryEls.storageStatus.textContent = '저장 실패';
       }
